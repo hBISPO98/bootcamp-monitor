@@ -1,125 +1,285 @@
 🚀 <b>Novas oportunidades de Bootcamp encontradas</b>
 
-⭐ <b>Prioridade Máxima</b>
+⭐ <b>Prioridade Máxima</b> (ordenadas pelo prazo mais curto)
 
-<b>1.</b> ⭐ <b>Microsoft</b> — Microsoft Certificacao Ai 103
+<b>1.</b> ⭐ <b>Prioridade:</b> Alta (⭐)
+🏢 <b>Empresa:</b> Microsoft
+🎓 <b>Bootcamp:</b> Microsoft Certificacao Ai 103
+📅 <b>Início:</b> Não informado | <b>Fim:</b> 10/01/2027
+⏳ <b>Prazo:</b> 30/12/2026 - 11 dias (10/01/2027)
 🔗 https://www.dio.me/bootcamp/microsoft-certificacao-ai-103
 
-<b>2.</b> ⭐ <b>Bradesco</b> — Bradesco Agentes De Ia Do Zero A Pratica
+<b>2.</b> ⭐ <b>Prioridade:</b> Alta (⭐)
+🏢 <b>Empresa:</b> Bradesco
+🎓 <b>Bootcamp:</b> Bradesco Agentes De Ia Do Zero A Pratica
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/bradesco-agentes-de-ia-do-zero-a-pratica
 
-<b>3.</b> ⭐ <b>Microsoft</b> — Ci T Java Ai Copilot
+<b>3.</b> ⭐ <b>Prioridade:</b> Alta (⭐)
+🏢 <b>Empresa:</b> Microsoft
+🎓 <b>Bootcamp:</b> Ci T Java Ai Copilot
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/ci-t-java-ai-copilot
 
-<b>4.</b> ⭐ <b>IBM</b> — Ibm Confluent Dados Em Tempo Real Para Agentes De Ia
+<b>4.</b> ⭐ <b>Prioridade:</b> Alta (⭐)
+🏢 <b>Empresa:</b> IBM
+🎓 <b>Bootcamp:</b> Ibm Confluent Dados Em Tempo Real Para Agentes De Ia
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/ibm-confluent-dados-em-tempo-real-para-agentes-de-ia
 
-<b>5.</b> ⭐ <b>IBM</b> — Ibm Bob Ia Nivel Empresarial Para Desenvolvedores
+<b>5.</b> ⭐ <b>Prioridade:</b> Alta (⭐)
+🏢 <b>Empresa:</b> IBM
+🎓 <b>Bootcamp:</b> Ibm Bob Ia Nivel Empresarial Para Desenvolvedores
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/ibm-bob-ia-nivel-empresarial-para-desenvolvedores
 
-<b>6.</b> ⭐ <b>Microsoft</b> — Github Copilot Azure Serverless Pratica
+<b>6.</b> ⭐ <b>Prioridade:</b> Alta (⭐)
+🏢 <b>Empresa:</b> Microsoft
+🎓 <b>Bootcamp:</b> Github Copilot Azure Serverless Pratica
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/github-copilot-azure-serverless-pratica
 
-<b>7.</b> ⭐ <b>TOTVS</b> — Totvs Fundamentos De Engenharia De Dados E Machine Learning
+<b>7.</b> ⭐ <b>Prioridade:</b> Alta (⭐)
+🏢 <b>Empresa:</b> TOTVS
+🎓 <b>Bootcamp:</b> Totvs Fundamentos De Engenharia De Dados E Machine Learning
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/totvs-fundamentos-de-engenharia-de-dados-e-machine-learning
 
-<b>8.</b> ⭐ <b>NTT DATA</b> — Ntt Data 2026 Ai Java Back End
+<b>8.</b> ⭐ <b>Prioridade:</b> Alta (⭐)
+🏢 <b>Empresa:</b> NTT DATA
+🎓 <b>Bootcamp:</b> Ntt Data 2026 Ai Java Back End
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/ntt-data-2026-ai-java-back-end
 
-<b>9.</b> ⭐ <b>Bradesco</b> — Bradesco Genai Dados
+<b>9.</b> ⭐ <b>Prioridade:</b> Alta (⭐)
+🏢 <b>Empresa:</b> Bradesco
+🎓 <b>Bootcamp:</b> Bradesco Genai Dados
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/bradesco-genai-dados
 
-<b>10.</b> ⭐ <b>Bradesco</b> — Bradesco Dados Ciberseguranca Genai
+<b>10.</b> ⭐ <b>Prioridade:</b> Alta (⭐)
+🏢 <b>Empresa:</b> Bradesco
+🎓 <b>Bootcamp:</b> Bradesco Dados Ciberseguranca Genai
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/bradesco-dados-ciberseguranca-genai
 
-<b>11.</b> ⭐ <b>Microsoft</b> — Github Copilot Codigo Na Pratica
+<b>11.</b> ⭐ <b>Prioridade:</b> Alta (⭐)
+🏢 <b>Empresa:</b> Microsoft
+🎓 <b>Bootcamp:</b> Github Copilot Codigo Na Pratica
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/github-copilot-codigo-na-pratica
 
-<b>12.</b> ⭐ <b>Microsoft</b> — Microsoft Azure Advanced 2
+<b>12.</b> ⭐ <b>Prioridade:</b> Alta (⭐)
+🏢 <b>Empresa:</b> Microsoft
+🎓 <b>Bootcamp:</b> Microsoft Azure Advanced 2
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/microsoft-azure-advanced-2
 
-📌 <b>Demais oportunidades</b>
+📌 <b>Demais oportunidades</b> (ordenadas pelo prazo mais curto)
 
-<b>13.</b> <b>DIO</b> — Ci T Jornada Genai
+<b>13.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Ci T Jornada Genai
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/ci-t-jornada-genai
 
-<b>14.</b> <b>DIO</b> — Grupo Silvio Santos Excel Para O Dia A Dia
+<b>14.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Grupo Silvio Santos Excel Para O Dia A Dia
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/grupo-silvio-santos-excel-para-o-dia-a-dia
 
-<b>15.</b> <b>DIO</b> — Afya Agentes De Ia Para Desenvolvedores
+<b>15.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Afya Agentes De Ia Para Desenvolvedores
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/afya-agentes-de-ia-para-desenvolvedores
 
-<b>16.</b> <b>DIO</b> — Aws Ciberseguranca
+<b>16.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Aws Ciberseguranca
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/aws-ciberseguranca
 
-<b>17.</b> <b>DIO</b> — Neo4J Certification
+<b>17.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Neo4J Certification
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/neo4j-certification
 
-<b>18.</b> <b>DIO</b> — Dxc Ia Do Zero Ao Primeiro Agente
+<b>18.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Dxc Ia Do Zero Ao Primeiro Agente
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/dxc-ia-do-zero-ao-primeiro-agente
 
-<b>19.</b> <b>DIO</b> — Reclame Aqui Dados E Ia Na Pratica
+<b>19.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Reclame Aqui Dados E Ia Na Pratica
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/reclame-aqui-dados-e-ia-na-pratica
 
-<b>20.</b> <b>Itaú</b> — Itau Java Com Inteligencia Artificial
+<b>20.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> Itaú
+🎓 <b>Bootcamp:</b> Itau Java Com Inteligencia Artificial
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/itau-java-com-inteligencia-artificial
 
-<b>21.</b> <b>DIO</b> — Nublify Primeiros Passos Em Ia E Cloud
+<b>21.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Nublify Primeiros Passos Em Ia E Cloud
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/nublify-primeiros-passos-em-ia-e-cloud
 
-<b>22.</b> <b>DIO</b> — Aws Agentes De Ia Em Campo
+<b>22.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Aws Agentes De Ia Em Campo
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/aws-agentes-de-ia-em-campo
 
-<b>23.</b> <b>Riachuelo</b> — Riachuelo Criando Produtos Com Ia
+<b>23.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> Riachuelo
+🎓 <b>Bootcamp:</b> Riachuelo Criando Produtos Com Ia
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/riachuelo-criando-produtos-com-ia
 
-<b>24.</b> <b>DIO</b> — Michael Page Criando Seu Primeiro Agente De Ia
+<b>24.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Michael Page Criando Seu Primeiro Agente De Ia
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/michael-page-criando-seu-primeiro-agente-de-ia
 
-<b>25.</b> <b>GFT</b> — Gft Fundamentos De Cloud Com Aws
+<b>25.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> GFT
+🎓 <b>Bootcamp:</b> Gft Fundamentos De Cloud Com Aws
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/gft-fundamentos-de-cloud-com-aws
 
-<b>26.</b> <b>DIO</b> — Afya Dados Bootcamp
+<b>26.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Afya Dados Bootcamp
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/afya-dados-bootcamp
 
-<b>27.</b> <b>DIO</b> — Globant Java Spring Boot Ai Developer
+<b>27.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Globant Java Spring Boot Ai Developer
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/globant-java-spring-boot-ai-developer
 
-<b>28.</b> <b>DIO</b> — Accenture Python Analise Automacao De Dados
+<b>28.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Accenture Python Analise Automacao De Dados
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/accenture-python-analise-automacao-de-dados
 
-<b>29.</b> <b>DIO</b> — Heineken Inteligencia Artificial Aplicada Vendas
+<b>29.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Heineken Inteligencia Artificial Aplicada Vendas
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/heineken-inteligencia-artificial-aplicada-vendas
 
-<b>30.</b> <b>DIO</b> — Lupo Primeiros Passos Com Inteligencia Artificial
+<b>30.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Lupo Primeiros Passos Com Inteligencia Artificial
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/lupo-primeiros-passos-com-inteligencia-artificial
 
-<b>31.</b> <b>DIO</b> — Almaviva Back End Com Java Qa
+<b>31.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Almaviva Back End Com Java Qa
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/almaviva-back-end-com-java-qa
 
-<b>32.</b> <b>DIO</b> — Ci T Do Prompt Ao Agente
+<b>32.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Ci T Do Prompt Ao Agente
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/ci-t-do-prompt-ao-agente
 
-<b>33.</b> <b>Riachuelo</b> — Riachuelo Ciberseguranca
+<b>33.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> Riachuelo
+🎓 <b>Bootcamp:</b> Riachuelo Ciberseguranca
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/riachuelo-ciberseguranca
 
-<b>34.</b> <b>DIO</b> — Jornada Para O Futuro
+<b>34.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Jornada Para O Futuro
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/jornada-para-o-futuro
 
-<b>35.</b> <b>Blip</b> — Blip Logica De Programacao
+<b>35.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> Blip
+🎓 <b>Bootcamp:</b> Blip Logica De Programacao
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/blip-logica-de-programacao
 
-<b>36.</b> <b>DIO</b> — Cit Backend Com Java Aws
+<b>36.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Cit Backend Com Java Aws
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/cit-backend-com-java-aws
 
-<b>37.</b> <b>Nexa</b> — Nexa Machine Learning E Genai Na Pratica
+<b>37.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> Nexa
+🎓 <b>Bootcamp:</b> Nexa Machine Learning E Genai Na Pratica
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/nexa-machine-learning-e-genai-na-pratica
 
-<b>38.</b> <b>Caixa</b> — Caixa Inteligencia Artificial Na Pratica
+<b>38.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> Caixa
+🎓 <b>Bootcamp:</b> Caixa Inteligencia Artificial Na Pratica
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/caixa-inteligencia-artificial-na-pratica
 
-<b>39.</b> <b>DIO</b> — Accenture Desenvolvimento Java Cloud
+<b>39.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Accenture Desenvolvimento Java Cloud
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/accenture-desenvolvimento-java-cloud
 
-<b>40.</b> <b>DIO</b> — Neo4J Analise De Dados Com Grafos
+<b>40.</b> <b>Prioridade:</b> Normal
+🏢 <b>Empresa:</b> DIO
+🎓 <b>Bootcamp:</b> Neo4J Analise De Dados Com Grafos
+📅 <b>Início:</b> Não informado | <b>Fim:</b> Não informado
+⏳ <b>Prazo:</b> 30/12/2026 - Não informado
 🔗 https://www.dio.me/bootcamp/neo4j-analise-de-dados-com-grafos
