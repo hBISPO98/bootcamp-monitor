@@ -18,6 +18,14 @@ on:
         options:
           - "false"
           - "true"
+      ignore_seen:
+        description: "Ignorar seen.json para reavaliar bootcamps já vistos (teste)"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
 
 # Permite que o workflow faça commit e push de volta no repositório
 permissions:
@@ -51,6 +59,7 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           RESEND_LAST: ${{ inputs.resend_last || 'false' }}
+          IGNORE_SEEN: ${{ inputs.ignore_seen || 'false' }}
         run: python monitor.py
 
       # Persiste alterações do snapshot apenas se o seen.json ou last_message.txt mudou
