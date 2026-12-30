@@ -428,6 +428,11 @@ def main() -> None:
         LAST_MSG_FILE.write_text(msg, encoding="utf-8")
     else:
         print("Nenhuma nova oportunidade dentro do filtro encontrada.")
+        if not has_errors:
+            send_telegram(
+                "ℹ️ <b>Sem novidades por enquanto</b> — varredura concluída hoje, "
+                "nenhuma oportunidade nova passou nos filtros."
+            )
 
     # Mantém URLs já vistas que continuam ativas + aprovadas nesta rodada
     # (não inclui descartadas pelo filtro para permitir reavaliação se mudarem)
