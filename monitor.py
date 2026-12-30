@@ -21,7 +21,7 @@ LAST_MSG_FILE = Path("last_message.txt")
 # False = aceita qualquer bootcamp aberto sem data de encerramento vencida
 STRICT_CURRENT_MONTH = True
 
-# Teto de páginas internas abertas por execução para evitar timeout no GitHub Actions
+# Número máximo de oportunidades válidas por execução (e teto de páginas internas abertas no loop)
 MAX_DETAIL_CHECKS = 40
 
 # Empresas que aparecem no topo da notificação (⭐)
@@ -395,8 +395,11 @@ def main() -> None:
         filtered_items: list[dict] = []
         accepted_urls: set[str] = set()
 
-        # Só abre as páginas individuais das oportunidades novas, até o teto configurado
-        for item in candidate_items[:MAX_DETAIL_CHECKS]:
+        # Abre páginas individuais até acumular MAX_DETAIL_CHECKS válidos (ou esgotar os candidatos)
+        for item in candidate_items:
+            if len(filtered_items) >= MAX_DETAIL_CHECKS:
+                break
+
             company, is_priority = detect_company(
                 item["title"], item["url"], item["source"]
             )
@@ -434,7 +437,7 @@ def main() -> None:
         print("Nenhuma nova oportunidade dentro do filtro encontrada.")
         if not has_errors:
             send_telegram(
-                "📍 <b>Sem novidades por enquanto</b> — varredura concluída hoje, "
+                "📍 <b>Sem novidades por enquanto</b>. Varredura concluída hoje: "
                 "nenhuma oportunidade nova passou nos filtros."
             )
 
