@@ -301,7 +301,7 @@ def main() -> None:
         send_telegram(format_message(new_items))
         save_seen(seen)
     else:
-        print("Nenhuma nova oportunidade encontrada.")
+        print("Nenhuma nova oportunidade encontrada no momento.")
 
 
 if __name__ == "__main__":
