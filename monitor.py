@@ -17,8 +17,15 @@ SEEN_FILE = Path("seen.json")
 # Arquivo que guarda o texto da última notificação enviada (permite reenvio sob demanda)
 LAST_MSG_FILE = Path("last_message.txt")
 
-# Máximo de oportunidades enviadas na mensagem por execução
-MAX_ITEMS = 40
+# True = exige data de início ou fim no mês/ano atual (pode esconder bootcamps abertos sem data no HTML)
+# False = aceita qualquer bootcamp aberto sem data de encerramento vencida
+STRICT_CURRENT_MONTH = True
+
+# Máximo de oportunidades válidas retornadas por execução
+MAX_DETAIL_CHECKS = 40
+
+# Teto de segurança de páginas internas abertas por execução para evitar timeout no GitHub Actions
+MAX_PAGE_VISITS = 120
 
 # Empresas que aparecem no topo da notificação (⭐)
 # Formato: ("Nome exibido", [palavras-chave para busca no título/URL])
@@ -53,6 +60,12 @@ OTHER_COMPANIES = [
 
 # Expressão regular para encontrar datas no formato brasileiro DD/MM/AAAA
 DATE_RE = re.compile(r"\b(\d{2}/\d{2}/\d{4})\b")
+
+# Termos que indicam inscrição/programa encerrado no texto da página
+CLOSED_RE = re.compile(
+    r"\b(encerrad[oa]s?|finalizad[oa]s?|inscri[çc][õo]es encerradas|conclu[íi]d[oa]s?)\b",
+    re.I,
+)
 
 
 def load_seen() -> set[str]:
@@ -134,27 +147,112 @@ def parse_date_br(date_str: str | None) -> date | None:
         return None
 
 
+def is_current_month_or_open(
+    start_date: str | None,
+    end_date: str | None,
+    days_left: int | None,
+    body_text: str,
+    strict_current_month: bool = STRICT_CURRENT_MONTH,
+) -> bool:
+    """Filtra itens encerrados e, se ativado, restringe ao mês/ano atual."""
+    if CLOSED_RE.search(body_text):
+        return False
+
+    today = date.today()
+    start_obj = parse_date_br(start_date)
+    end_obj = parse_date_br(end_date)
+
+    # Descarta se a data de encerramento já passou ou se o prazo restante é negativo
+    if end_obj and end_obj < today:
+        return False
+    if days_left is not None and days_left < 0:
+        return False
+
+    if strict_current_month:
+        in_month = (
+            (start_obj and start_obj.year == today.year and start_obj.month == today.month)
+            or (end_obj and end_obj.year == today.year and end_obj.month == today.month)
+        )
+        return bool(in_month)
+
+    # Modo seguro: mantém abertos mesmo quando o HTML não exibe data explícita
+    return True
+
+
+def fetch_dates(page, url: str) -> tuple[str | None, str | None, int | None, str]:
+    """Acessa a página individual do bootcamp para extrair datas e texto do corpo."""
+    try:
+        page.goto(url, wait_until="domcontentloaded", timeout=30000)
+        page.wait_for_timeout(1000)  # Pequena pausa para renderização de conteúdo dinâmico
+        text = page.inner_text("body")
+    except Exception:
+        return None, None, None, ""
+
+    found = DATE_RE.findall(text)
+    parsed = []
+    for d_str in found:
+        d_obj = parse_date_br(d_str)
+        # Ignora datas de anos anteriores para evitar ruído (ex.: 2024)
+        if d_obj and d_obj.year >= date.today().year:
+            parsed.append((d_str, d_obj))
+
+    if not parsed:
+        return None, None, None, text
+
+    # Remove datas repetidas mantendo apenas uma ocorrência de cada
+    unique = []
+    seen_dates = set()
+    for d_str, d_obj in parsed:
+        if d_obj not in seen_dates:
+            seen_dates.add(d_obj)
+            unique.append((d_str, d_obj))
+
+    # Ordena cronologicamente: a primeira costuma ser início e a segunda, o fim
+    unique.sort(key=lambda x: x[1])
+    today = date.today()
+
+    if len(unique) >= 2:
+        start_str, _ = unique[0]
+        end_str, end_obj = unique[1]
+        days_left = (end_obj - today).days
+        return start_str, end_str, days_left, text
+
+    # Se encontrou apenas uma data, trata como data de encerramento
+    end_str, end_obj = unique[0]
+    days_left = (end_obj - today).days
+    return None, end_str, days_left, text
+
+
 def scrape_dio(page) -> list[dict]:
-    """Coleta a lista de bootcamps disponíveis na DIO."""
+    """Coleta a lista de bootcamps disponíveis na DIO descartando cards marcados como encerrados."""
     items = []
     url = "https://www.dio.me/bootcamp"
     page.goto(url, wait_until="domcontentloaded", timeout=60000)
     page.wait_for_timeout(4000)
 
+    # Lê o link e o texto do card/ancestral mais próximo para ignorar encerrados na listagem
     links = page.eval_on_selector_all(
         'a[href*="/bootcamp/"]',
-        """els => els.map(e => ({
-            href: e.href,
-            text: (e.innerText || '').trim().replace(/\\s+/g, ' ')
-        }))""",
+        """els => els.map(e => {
+            const card = e.closest('article, [class*="card"], li, div') || e;
+            const cardText = (card.innerText || '').trim().replace(/\\s+/g, ' ');
+            return {
+                href: e.href,
+                text: (e.innerText || '').trim().replace(/\\s+/g, ' '),
+                cardText
+            };
+        })""",
     )
     seen_urls = set()
     for link in links:
-        href = link["href"].split("?")[0].rstrip("/")
+        href = link["href"].split("?")[0].rstrip("/")  # Remove parâmetros de rastreio (?utm=...)
         if href in seen_urls or href == "https://www.dio.me/bootcamp":
+            continue
+        if CLOSED_RE.search(link.get("cardText", "")):
             continue
         seen_urls.add(href)
 
+        # Usa o texto do link; se for genérico, monta o título a partir da URL
         title = link["text"] or href.split("/")[-1].replace("-", " ").title()
         if title.lower() in {"matricule-se grátis", "saiba mais", "ver mais"}:
             title = href.split("/")[-1].replace("-", " ").title()
@@ -167,6 +265,7 @@ def scrape_santander(page) -> list[dict]:
     """Coleta a lista de programas disponíveis no Santander Open Academy."""
     items = []
     url = "https://www.santanderopenacademy.com/pt_br/index.html"
+    # domcontentloaded + pausa evita timeout causado por scripts contínuos da página
     page.goto(url, wait_until="domcontentloaded", timeout=60000)
     page.wait_for_timeout(5000)
 
@@ -189,38 +288,67 @@ def scrape_santander(page) -> list[dict]:
     return items
 
 
+def format_days_range(end_date_str: str | None, days_left: int | None) -> str:
+    """Formata 'tempo atual - tempo de conclusão de inscrições' (ou 'Não informado')."""
+    today_str = date.today().strftime("%d/%m/%Y")
+    if not end_date_str or days_left is None:
+        return f"{today_str} - Não informado"
+    if days_left < 0:
+        return f"{today_str} - Encerrado ({end_date_str})"
+    if days_left == 0:
+        return f"{today_str} - Último dia ({end_date_str})"
+    if days_left == 1:
+        return f"{today_str} - 1 dia ({end_date_str})"
+    return f"{today_str} - {days_left} dias ({end_date_str})"
+
+
 def format_message(items: list[dict]) -> str:
-    """Separa por prioridade e monta o texto HTML para o Telegram."""
-    priority = [i for i in items if i["is_priority"]]
-    others = [i for i in items if not i["is_priority"]]
+    """Separa por prioridade, ordena pelo menor prazo e monta o texto HTML para o Telegram."""
+    def sort_key(item: dict):
+        d = item["days_left"]
+        # Itens sem data ou já encerrados ficam no final do grupo
+        if d is None or d < 0:
+            return (1, 99999)
+        return (0, d)
+
+    priority = sorted([i for i in items if i["is_priority"]], key=sort_key)
+    others = sorted([i for i in items if not i["is_priority"]], key=sort_key)
 
     lines = ["🚀 <b>Novas oportunidades de Bootcamp encontradas</b>\n"]
     idx = 1
 
+    def render_item(item: dict, star_prefix: str) -> str:
+        priority_label = "Alta (⭐)" if item["is_priority"] else "Normal"
+        start = item["start_date"] or "Não informado"
+        end = item["end_date"] or "Não informado"
+        window = format_days_range(item["end_date"], item["days_left"])
+        return (
+            f"<b>{idx}.</b> {star_prefix}<b>Prioridade:</b> {priority_label}\n"
+            f"🏢 <b>Empresa:</b> {item['company']}\n"
+            f"🎓 <b>Bootcamp:</b> {item['title']}\n"
+            f"📅 <b>Início:</b> {start} | <b>Fim:</b> {end}\n"
+            f"⏳ <b>Prazo:</b> {window}\n"
+            f"🔗 {item['url']}\n"
+        )
+
     if priority:
-        lines.append("⭐ <b>Prioridade Máxima</b>\n")
+        lines.append("⭐ <b>Prioridade Máxima</b> (ordenadas pelo prazo mais curto)\n")
         for item in priority:
-            lines.append(
-                f"<b>{idx}.</b> ⭐ <b>{item['company']}</b> — {item['title']}\n"
-                f"🔗 {item['url']}\n"
-            )
+            lines.append(render_item(item, "⭐ "))
             idx += 1
 
     if others:
-        lines.append("📌 <b>Demais oportunidades</b>\n")
+        lines.append("📌 <b>Demais oportunidades</b> (ordenadas pelo prazo mais curto)\n")
         for item in others:
-            lines.append(
-                f"<b>{idx}.</b> <b>{item['company']}</b> — {item['title']}\n"
-                f"🔗 {item['url']}\n"
-            )
+            lines.append(render_item(item, ""))
             idx += 1
 
     return "\n".join(lines).strip()
 
 
 def main() -> None:
-    """Fluxo principal: coleta, compara com seen.json, notifica (até MAX_ITEMS) e salva."""
-    # Reenvio sob demanda da última mensagem salva
+    """Fluxo principal: coleta, compara, filtra encerrados/mês, notifica e salva."""
+    # Reenvio sob demanda da última mensagem salva (evita depender de detecção de chat apagado)
     if os.environ.get("RESEND_LAST", "").lower() == "true":
         if LAST_MSG_FILE.exists():
             last_msg = LAST_MSG_FILE.read_text(encoding="utf-8").strip()
@@ -234,10 +362,11 @@ def main() -> None:
     seen = load_seen()
     ignore_seen = os.environ.get("IGNORE_SEEN", "").lower() == "true"
     collected: list[dict] = []
-    has_errors = False
+    has_errors = False  # Trava de segurança para não limpar seen.json em caso de falha
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
+        # User-agent de navegador comum para evitar bloqueios simples
         context = browser.new_context(
             user_agent=(
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -247,6 +376,7 @@ def main() -> None:
         )
         page = context.new_page()
 
+        # Executa cada scraper isoladamente para que a falha de um não impeça o outro
         for label, scraper in [
             ("DIO", scrape_dio),
             ("Santander Open Academy", scrape_santander),
@@ -262,47 +392,70 @@ def main() -> None:
                 has_errors = True
                 send_telegram(f"⚠️ Erro ao checar <b>{label}</b>:\n<code>{exc}</code>")
 
+        candidate_items = [
+            item for item in collected
+            if item.get("url") and (ignore_seen or item["url"] not in seen)
+        ]
+        filtered_items: list[dict] = []
+        accepted_urls: set[str] = set()
+        visited_pages = 0
+
+        # Verifica candidatos até atingir MAX_DETAIL_CHECKS válidos (com teto de visitas por segurança)
+        for item in candidate_items:
+            if len(filtered_items) >= MAX_DETAIL_CHECKS or visited_pages >= MAX_PAGE_VISITS:
+                break
+
+            visited_pages += 1
+            company, is_priority = detect_company(
+                item["title"], item["url"], item["source"]
+            )
+            start_date, end_date, days_left, body_text = fetch_dates(page, item["url"])
+
+            if not is_current_month_or_open(start_date, end_date, days_left, body_text):
+                continue
+
+            item.update(
+                {
+                    "company": company,
+                    "is_priority": is_priority,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                    "days_left": days_left,
+                }
+            )
+            filtered_items.append(item)
+            accepted_urls.add(item["url"])
+
         browser.close()
 
-    candidate_items = [
-        item for item in collected
-        if item.get("url") and (ignore_seen or item["url"] not in seen)
-    ]
-
-    selected_items: list[dict] = []
-    for item in candidate_items[:MAX_ITEMS]:
-        company, is_priority = detect_company(
-            item["title"], item["url"], item["source"]
-        )
-        item_copy = dict(item)
-        item_copy["company"] = company
-        item_copy["is_priority"] = is_priority
-        selected_items.append(item_copy)
-
+    # Diagnóstico no log do GitHub Actions para entender quando o envio é pulado
     print(
         f"coletados={len(collected)} | candidatos={len(candidate_items)} | "
-        f"enviados={len(selected_items)}"
+        f"visitados={visited_pages} | filtrados={len(filtered_items)}"
     )
 
-    if selected_items:
-        msg = format_message(selected_items)
+    if filtered_items:
+        msg = format_message(filtered_items)
         send_telegram(msg)
+        # Persiste o último texto enviado para recuperação manual caso o chat seja apagado
         LAST_MSG_FILE.write_text(msg, encoding="utf-8")
     else:
-        print("Nenhuma nova oportunidade encontrada.")
+        print("Nenhuma nova oportunidade dentro do filtro encontrada.")
         if not has_errors:
             send_telegram(
                 "📍 <b>Sem novidades por enquanto</b>. Varredura concluída hoje: "
                 "nenhuma oportunidade nova passou nos filtros."
             )
 
+    # Mantém URLs já vistas que continuam ativas + aprovadas nesta rodada
+    # (não inclui descartadas pelo filtro para permitir reavaliação se mudarem)
     active_urls = {item["url"] for item in collected if item.get("url")}
-    selected_urls = {item["url"] for item in selected_items}
+    kept_seen = (seen & active_urls) | accepted_urls
 
     if not has_errors and active_urls:
-        save_seen((seen & active_urls) | selected_urls)
+        save_seen(kept_seen)
     else:
-        save_seen(seen | selected_urls)
+        save_seen(seen.union(accepted_urls))
 
 
 if __name__ == "__main__":
