@@ -1,13 +1,15 @@
-import html
-import json
-import os
-import re
-from datetime import date, datetime
-from pathlib import Path
+import calendar  # Usado para calcular o último dia do mês na janela móvel
+import html  # Escapa textos para envio seguro com parse_mode="HTML" no Telegram
+import json  # Lê e salva o histórico de URLs vistas em seen.json
+import os  # Lê variáveis de ambiente e credenciais do runner
+import re  # Expressões regulares para datas, encerramentos e matrícula expirada
+from datetime import date, datetime  # Manipulação de datas e comparação com hoje
+from pathlib import Path  # Caminhos portáteis para seen.json e last_message.txt
 
-import requests
-from playwright.sync_api import sync_playwright
+import requests  # Envia mensagens para a API HTTP do Telegram
+from playwright.sync_api import sync_playwright  # Automação headless do Chromium para raspar a DIO
 
+# Credenciais obrigatórias do bot e do chat de destino
 TELEGRAM_TOKEN = os.environ["TELEGRAM_TOKEN"]
 TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 
@@ -17,9 +19,10 @@ LAST_MSG_FILE = Path("last_message.txt")
 # Exige data de início ou fim no mês/ano atual por padrão
 STRICT_CURRENT_MONTH = os.environ.get("STRICT_CURRENT_MONTH", "true").lower() == "true"
 
-MAX_DETAIL_CHECKS = 40
-MAX_PAGE_VISITS = 120
+MAX_DETAIL_CHECKS = 40  # Limite de bootcamps aprovados por execução
+MAX_PAGE_VISITS = 120  # Teto de páginas de detalhe visitadas para evitar timeout
 
+# Empresas com prioridade máxima (recebem estrela ⭐ e ficam no topo)
 PRIORITY_COMPANIES = [
     ("IBM", ["ibm"]),
     ("Bradesco", ["bradesco"]),
@@ -29,6 +32,7 @@ PRIORITY_COMPANIES = [
     ("NTT DATA", ["ntt data", "ntt-data", "nttdata"]),
 ]
 
+# Outras empresas mapeadas para exibição limpa (sem prioridade)
 OTHER_COMPANIES = [
     ("Itaú", ["itau", "itaú"]),
     ("Nexa", ["nexa"]),
@@ -48,20 +52,21 @@ OTHER_COMPANIES = [
     ("Banco do Brasil", ["banco do brasil"]),
 ]
 
-DATE_RE = re.compile(r"\b(\d{2}/\d{2}/\d{4})\b")
+DATE_RE = re.compile(r"\b(\d{2}/\d{2}/\d{4})\b")  # Datas no formato brasileiro DD/MM/AAAA
 
 CLOSED_RE = re.compile(
     r"\b(encerrad[oa]s?|finalizad[oa]s?|inscri[çc][õo]es encerradas|conclu[íi]d[oa]s?)\b",
     re.I,
-)
+)  # Filtra cards já encerrados na listagem
 
 EXPIRED_ENROLLMENT_RE = re.compile(
     r"data\s+de\s+matr[ií]cula\s+expirou\s+em\s+(\d{2}/\d{2}/\d{4})",
     re.I,
-)
+)  # Captura o aviso de matrícula expirada na página do bootcamp
 
 
 def load_seen() -> set[str]:
+    # Carrega URLs já processadas; em JSON inválido, retorna conjunto vazio
     if SEEN_FILE.exists():
         try:
             data = json.loads(SEEN_FILE.read_text(encoding="utf-8"))
@@ -73,6 +78,7 @@ def load_seen() -> set[str]:
 
 
 def save_seen(seen: set[str]) -> None:
+    # Persiste URLs ordenadas para diffs limpos no Git
     SEEN_FILE.write_text(
         json.dumps(sorted(seen), indent=2, ensure_ascii=False),
         encoding="utf-8",
@@ -80,6 +86,7 @@ def save_seen(seen: set[str]) -> None:
 
 
 def send_telegram(text: str) -> None:
+    # Divide a mensagem em blocos <= 3900 chars para respeitar o limite do Telegram
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
     chunks = []
     current = ""
@@ -108,6 +115,7 @@ def send_telegram(text: str) -> None:
 
 
 def detect_company(title: str, url: str, source: str) -> tuple[str, bool]:
+    # Procura palavras-chave primeiro nas prioritárias e depois nas demais
     haystack = f"{title} {url}".lower()
 
     for name, keywords in PRIORITY_COMPANIES:
@@ -122,6 +130,7 @@ def detect_company(title: str, url: str, source: str) -> tuple[str, bool]:
 
 
 def parse_date_br(date_str: str | None) -> date | None:
+    # Converte DD/MM/AAAA para date; devolve None se inválido ou vazio
     if not date_str:
         return None
     try:
@@ -131,6 +140,7 @@ def parse_date_br(date_str: str | None) -> date | None:
 
 
 def parse_enrollment_status(body_text: str) -> tuple[bool, str | None]:
+    # Marca como expirado apenas se houver data explícita anterior a hoje
     match = EXPIRED_ENROLLMENT_RE.search(body_text)
     if not match:
         return False, None
@@ -141,6 +151,12 @@ def parse_enrollment_status(body_text: str) -> tuple[bool, str | None]:
     return False, exp_str
 
 
+def month_bounds(ref: date) -> tuple[date, date]:
+    # Retorna o primeiro e o último dia do mês de referência
+    last_day = calendar.monthrange(ref.year, ref.month)[1]
+    return date(ref.year, ref.month, 1), date(ref.year, ref.month, last_day)
+
+
 def evaluate_filter(
     start_date: str | None,
     end_date: str | None,
@@ -148,6 +164,7 @@ def evaluate_filter(
     body_text: str,
     strict_current_month: bool = STRICT_CURRENT_MONTH,
 ) -> tuple[bool, str]:
+    # 1) Bloqueio duro para matrícula expirada
     is_expired, _ = parse_enrollment_status(body_text)
     if is_expired:
         return False, "expired_enrollment"
@@ -156,23 +173,27 @@ def evaluate_filter(
     start_obj = parse_date_br(start_date)
     end_obj = parse_date_br(end_date)
 
+    # 2) Descarta prazos já vencidos
     if end_obj and end_obj < today:
         return False, "past_end"
     if days_left is not None and days_left < 0:
         return False, "past_days"
 
+    # 3) Janela móvel: verifica se o intervalo [início, fim] encosta no mês atual
     if strict_current_month:
-        in_month = (
-            (start_obj and start_obj.year == today.year and start_obj.month == today.month)
-            or (end_obj and end_obj.year == today.year and end_obj.month == today.month)
-        )
-        if not in_month:
+        month_start, month_end = month_bounds(today)
+        effective_start = start_obj or month_start
+        effective_end = end_obj or date.max
+
+        overlaps_month = effective_start <= month_end and effective_end >= month_start
+        if not overlaps_month:
             return False, "month_miss"
 
     return True, "ok"
 
 
 def fetch_dates(page, url: str) -> tuple[str | None, str | None, int | None, str]:
+    # Abre a página do bootcamp e extrai datas únicas do ano atual em diante
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=30000)
         page.wait_for_timeout(1000)
@@ -190,6 +211,7 @@ def fetch_dates(page, url: str) -> tuple[str | None, str | None, int | None, str
     if not parsed:
         return None, None, None, text
 
+    # Deduplica e ordena cronologicamente para inferir início e fim
     unique = []
     seen_dates = set()
     for d_str, d_obj in parsed:
@@ -206,12 +228,14 @@ def fetch_dates(page, url: str) -> tuple[str | None, str | None, int | None, str
         days_left = (end_obj - today).days
         return start_str, end_str, days_left, text
 
+    # Com apenas uma data, assume-se como fim/prazo e deixa início vazio
     end_str, end_obj = unique[0]
     days_left = (end_obj - today).days
     return None, end_str, days_left, text
 
 
 def scrape_dio(page) -> list[dict]:
+    # Coleta links de /bootcamp/ na vitrine principal da DIO
     items = []
     url = "https://www.dio.me/bootcamp"
     page.goto(url, wait_until="domcontentloaded", timeout=60000)
@@ -238,6 +262,7 @@ def scrape_dio(page) -> list[dict]:
             continue
         seen_urls.add(href)
 
+        # Fallback de título quando o texto do link é genérico
         title = link["text"] or href.split("/")[-1].replace("-", " ").title()
         if title.lower() in {"matricule-se grátis", "saiba mais", "ver mais"}:
             title = href.split("/")[-1].replace("-", " ").title()
@@ -247,6 +272,7 @@ def scrape_dio(page) -> list[dict]:
 
 
 def format_status_text(end_date_str: str | None, days_left: int | None) -> str:
+    # Formata o texto de status e dias restantes (ou data de referência sem fim)
     today_str = date.today().strftime("%d/%m/%Y")
     if end_date_str and days_left is not None:
         escaped_end = html.escape(end_date_str)
@@ -261,6 +287,7 @@ def format_status_text(end_date_str: str | None, days_left: int | None) -> str:
 
 
 def format_message(items: list[dict]) -> str:
+    # Ordena cada grupo pelo menor prazo restante; sem prazo vai para o fim
     def sort_key(item: dict):
         d = item["days_left"]
         if d is None or d < 0:
@@ -304,6 +331,7 @@ def format_message(items: list[dict]) -> str:
 def main() -> None:
     print("START monitor.py", flush=True)
 
+    # Modo de reenvio rápido sem raspar o site novamente
     if os.environ.get("RESEND_LAST", "").lower() == "true":
         if LAST_MSG_FILE.exists():
             last_msg = LAST_MSG_FILE.read_text(encoding="utf-8").strip()
@@ -341,6 +369,7 @@ def main() -> None:
             has_errors = True
             send_telegram(f"⚠️ Erro ao checar <b>DIO</b>:\n<code>{html.escape(str(exc))}</code>")
 
+        # Considera apenas URLs inéditas (salvo se IGNORE_SEEN estiver ativo)
         candidate_items = [
             item for item in collected
             if item.get("url") and (ignore_seen or item["url"] not in seen)
@@ -386,6 +415,7 @@ def main() -> None:
 
         browser.close()
 
+    # Resumo de auditoria para os logs do GitHub Actions
     print(
         f"coletados={len(collected)} | candidatos={len(candidate_items)} | "
         f"visitados={visited_pages} | filtrados={len(filtered_items)} | "
@@ -405,6 +435,7 @@ def main() -> None:
                 "nenhuma oportunidade nova passou nos filtros."
             )
 
+    # Mantém apenas URLs ainda ativas na coleta somadas às aceitas hoje
     active_urls = {item["url"] for item in collected if item.get("url")}
     kept_seen = (seen & active_urls) | accepted_urls
 
