@@ -348,15 +348,17 @@ def format_message(items: list[dict]) -> str:
 
 def main() -> None:
     """Fluxo principal: coleta, compara, filtra encerrados/mês, notifica e salva."""
+    print("START monitor.py", flush=True)
+
     # Reenvio sob demanda da última mensagem salva (evita depender de detecção de chat apagado)
     if os.environ.get("RESEND_LAST", "").lower() == "true":
         if LAST_MSG_FILE.exists():
             last_msg = LAST_MSG_FILE.read_text(encoding="utf-8").strip()
             if last_msg:
                 send_telegram(last_msg)
-                print("Última mensagem reenviada com sucesso.")
+                print("Última mensagem reenviada com sucesso.", flush=True)
                 return
-        print("Nenhuma mensagem anterior salva para reenviar.")
+        print("Nenhuma mensagem anterior salva para reenviar.", flush=True)
         return
 
     seen = load_seen()
@@ -435,7 +437,8 @@ def main() -> None:
     print(
         f"coletados={len(collected)} | candidatos={len(candidate_items)} | "
         f"visitados={visited_pages} | filtrados={len(filtered_items)} | "
-        f"rejeitados={reject_counts} | strict_month={STRICT_CURRENT_MONTH}"
+        f"rejeitados={reject_counts} | strict_month={STRICT_CURRENT_MONTH}",
+        flush=True,
     )
 
     if filtered_items:
@@ -444,11 +447,23 @@ def main() -> None:
         # Persiste o último texto enviado para recuperação manual caso o chat seja apagado
         LAST_MSG_FILE.write_text(msg, encoding="utf-8")
     else:
-        print("Nenhuma nova oportunidade dentro do filtro encontrada.")
+        print("Nenhuma nova oportunidade dentro do filtro encontrada.", flush=True)
         if not has_errors:
             send_telegram(
                 "📍 <b>Sem novidades por enquanto</b>. Varredura concluída hoje: "
                 "nenhuma oportunidade nova passou nos filtros."
             )
 
-    # Mantém URLs
+    # Mantém URLs já vistas que continuam ativas + aprovadas nesta rodada
+    # (não inclui descartadas pelo filtro para permitir reavaliação se mudarem)
+    active_urls = {item["url"] for item in collected if item.get("url")}
+    kept_seen = (seen & active_urls) | accepted_urls
+
+    if not has_errors and active_urls:
+        save_seen(kept_seen)
+    else:
+        save_seen(seen.union(accepted_urls))
+
+
+if __name__ == "__main__":
+    main()
