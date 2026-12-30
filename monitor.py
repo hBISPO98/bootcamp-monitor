@@ -1,3 +1,4 @@
+import html
 import json
 import os
 import re
@@ -17,9 +18,9 @@ SEEN_FILE = Path("seen.json")
 # Arquivo que guarda o texto da última notificação enviada (permite reenvio sob demanda)
 LAST_MSG_FILE = Path("last_message.txt")
 
-# True = exige data de início ou fim no mês/ano atual (pode esconder bootcamps abertos sem data no HTML)
-# False = aceita qualquer bootcamp aberto sem data de encerramento vencida
-STRICT_CURRENT_MONTH = True
+# True = exige data de início ou fim no mês/ano atual (pode zerar resultados sem data no HTML)
+# False = aceita bootcamps abertos sem data vencida e exibe "Não informado" quando faltar
+STRICT_CURRENT_MONTH = os.environ.get("STRICT_CURRENT_MONTH", "false").lower() == "true"
 
 # Máximo de oportunidades válidas retornadas por execução
 MAX_DETAIL_CHECKS = 40
@@ -61,7 +62,7 @@ OTHER_COMPANIES = [
 # Expressão regular para encontrar datas no formato brasileiro DD/MM/AAAA
 DATE_RE = re.compile(r"\b(\d{2}/\d{2}/\d{4})\b")
 
-# Termos que indicam inscrição/programa encerrado no texto da página
+# Termos que indicam inscrição/programa encerrado nos cards da listagem
 CLOSED_RE = re.compile(
     r"\b(encerrad[oa]s?|finalizad[oa]s?|inscri[çc][õo]es encerradas|conclu[íi]d[oa]s?)\b",
     re.I,
@@ -147,36 +148,32 @@ def parse_date_br(date_str: str | None) -> date | None:
         return None
 
 
-def is_current_month_or_open(
+def evaluate_filter(
     start_date: str | None,
     end_date: str | None,
     days_left: int | None,
-    body_text: str,
     strict_current_month: bool = STRICT_CURRENT_MONTH,
-) -> bool:
-    """Filtra itens encerrados e, se ativado, restringe ao mês/ano atual."""
-    if CLOSED_RE.search(body_text):
-        return False
-
+) -> tuple[bool, str]:
+    """Avalia se o bootcamp deve entrar e retorna (aprovado, motivo_se_rejeitado)."""
     today = date.today()
     start_obj = parse_date_br(start_date)
     end_obj = parse_date_br(end_date)
 
     # Descarta se a data de encerramento já passou ou se o prazo restante é negativo
     if end_obj and end_obj < today:
-        return False
+        return False, "past_end"
     if days_left is not None and days_left < 0:
-        return False
+        return False, "past_days"
 
     if strict_current_month:
         in_month = (
             (start_obj and start_obj.year == today.year and start_obj.month == today.month)
             or (end_obj and end_obj.year == today.year and end_obj.month == today.month)
         )
-        return bool(in_month)
+        if not in_month:
+            return False, "month_miss"
 
-    # Modo seguro: mantém abertos mesmo quando o HTML não exibe data explícita
-    return True
+    return True, "ok"
 
 
 def fetch_dates(page, url: str) -> tuple[str | None, str | None, int | None, str]:
@@ -294,12 +291,12 @@ def format_days_range(end_date_str: str | None, days_left: int | None) -> str:
     if not end_date_str or days_left is None:
         return f"{today_str} - Não informado"
     if days_left < 0:
-        return f"{today_str} - Encerrado ({end_date_str})"
+        return f"{today_str} - Encerrado ({html.escape(end_date_str)})"
     if days_left == 0:
-        return f"{today_str} - Último dia ({end_date_str})"
+        return f"{today_str} - Último dia ({html.escape(end_date_str)})"
     if days_left == 1:
-        return f"{today_str} - 1 dia ({end_date_str})"
-    return f"{today_str} - {days_left} dias ({end_date_str})"
+        return f"{today_str} - 1 dia ({html.escape(end_date_str)})"
+    return f"{today_str} - {days_left} dias ({html.escape(end_date_str)})"
 
 
 def format_message(items: list[dict]) -> str:
@@ -319,16 +316,19 @@ def format_message(items: list[dict]) -> str:
 
     def render_item(item: dict, star_prefix: str) -> str:
         priority_label = "Alta (⭐)" if item["is_priority"] else "Normal"
-        start = item["start_date"] or "Não informado"
-        end = item["end_date"] or "Não informado"
+        company = html.escape(item["company"])
+        title = html.escape(item["title"])
+        url = html.escape(item["url"])
+        start = html.escape(item["start_date"] or "Não informado")
+        end = html.escape(item["end_date"] or "Não informado")
         window = format_days_range(item["end_date"], item["days_left"])
         return (
             f"<b>{idx}.</b> {star_prefix}<b>Prioridade:</b> {priority_label}\n"
-            f"🏢 <b>Empresa:</b> {item['company']}\n"
-            f"🎓 <b>Bootcamp:</b> {item['title']}\n"
+            f"🏢 <b>Empresa:</b> {company}\n"
+            f"🎓 <b>Bootcamp:</b> {title}\n"
             f"📅 <b>Início:</b> {start} | <b>Fim:</b> {end}\n"
             f"⏳ <b>Prazo:</b> {window}\n"
-            f"🔗 {item['url']}\n"
+            f"🔗 {url}\n"
         )
 
     if priority:
@@ -390,7 +390,7 @@ def main() -> None:
                     collected.extend(results)
             except Exception as exc:
                 has_errors = True
-                send_telegram(f"⚠️ Erro ao checar <b>{label}</b>:\n<code>{exc}</code>")
+                send_telegram(f"⚠️ Erro ao checar <b>{label}</b>:\n<code>{html.escape(str(exc))}</code>")
 
         candidate_items = [
             item for item in collected
@@ -399,6 +399,7 @@ def main() -> None:
         filtered_items: list[dict] = []
         accepted_urls: set[str] = set()
         visited_pages = 0
+        reject_counts = {"past_end": 0, "past_days": 0, "month_miss": 0}
 
         # Verifica candidatos até atingir MAX_DETAIL_CHECKS válidos (com teto de visitas por segurança)
         for item in candidate_items:
@@ -409,9 +410,11 @@ def main() -> None:
             company, is_priority = detect_company(
                 item["title"], item["url"], item["source"]
             )
-            start_date, end_date, days_left, body_text = fetch_dates(page, item["url"])
+            start_date, end_date, days_left, _ = fetch_dates(page, item["url"])
 
-            if not is_current_month_or_open(start_date, end_date, days_left, body_text):
+            passed, reason = evaluate_filter(start_date, end_date, days_left)
+            if not passed:
+                reject_counts[reason] = reject_counts.get(reason, 0) + 1
                 continue
 
             item.update(
@@ -431,7 +434,8 @@ def main() -> None:
     # Diagnóstico no log do GitHub Actions para entender quando o envio é pulado
     print(
         f"coletados={len(collected)} | candidatos={len(candidate_items)} | "
-        f"visitados={visited_pages} | filtrados={len(filtered_items)}"
+        f"visitados={visited_pages} | filtrados={len(filtered_items)} | "
+        f"rejeitados={reject_counts} | strict_month={STRICT_CURRENT_MONTH}"
     )
 
     if filtered_items:
@@ -447,16 +451,4 @@ def main() -> None:
                 "nenhuma oportunidade nova passou nos filtros."
             )
 
-    # Mantém URLs já vistas que continuam ativas + aprovadas nesta rodada
-    # (não inclui descartadas pelo filtro para permitir reavaliação se mudarem)
-    active_urls = {item["url"] for item in collected if item.get("url")}
-    kept_seen = (seen & active_urls) | accepted_urls
-
-    if not has_errors and active_urls:
-        save_seen(kept_seen)
-    else:
-        save_seen(seen.union(accepted_urls))
-
-
-if __name__ == "__main__":
-    main()
+    # Mantém URLs
