@@ -14,6 +14,13 @@ TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 # Arquivo que guarda as URLs dos bootcamps ativos na última execução
 SEEN_FILE = Path("seen.json")
 
+# True = exige data de início ou fim no mês/ano atual (pode esconder bootcamps abertos sem data no HTML)
+# False = aceita qualquer bootcamp aberto sem data de encerramento vencida
+STRICT_CURRENT_MONTH = True
+
+# Teto de páginas internas abertas por execução para evitar timeout no GitHub Actions
+MAX_DETAIL_CHECKS = 40
+
 # Empresas que aparecem no topo da notificação (⭐)
 # Formato: ("Nome exibido", [palavras-chave para busca no título/URL])
 PRIORITY_COMPANIES = [
@@ -47,6 +54,12 @@ OTHER_COMPANIES = [
 
 # Expressão regular para encontrar datas no formato brasileiro DD/MM/AAAA
 DATE_RE = re.compile(r"\b(\d{2}/\d{2}/\d{4})\b")
+
+# Termos que indicam inscrição/programa encerrado no texto da página
+CLOSED_RE = re.compile(
+    r"\b(encerrad[oa]s?|finalizad[oa]s?|inscri[çc][õo]es encerradas|conclu[íi]d[oa]s?)\b",
+    re.I,
+)
 
 
 def load_seen() -> set[str]:
@@ -118,33 +131,67 @@ def detect_company(title: str, url: str, source: str) -> tuple[str, bool]:
     return source, False
 
 
-def parse_date_br(date_str: str) -> date | None:
+def parse_date_br(date_str: str | None) -> date | None:
     """Converte string 'DD/MM/AAAA' em objeto date; retorna None se for inválida."""
+    if not date_str:
+        return None
     try:
         return datetime.strptime(date_str, "%d/%m/%Y").date()
     except ValueError:
         return None
 
 
-def fetch_dates(page, url: str) -> tuple[str | None, str | None, int | None]:
-    """Acessa a página individual do bootcamp para extrair datas de início, fim e dias restantes."""
+def is_current_month_or_open(
+    start_date: str | None,
+    end_date: str | None,
+    days_left: int | None,
+    body_text: str,
+    strict_current_month: bool = STRICT_CURRENT_MONTH,
+) -> bool:
+    """Filtra itens encerrados e, se ativado, restringe ao mês/ano atual."""
+    if CLOSED_RE.search(body_text):
+        return False
+
+    today = date.today()
+    start_obj = parse_date_br(start_date)
+    end_obj = parse_date_br(end_date)
+
+    # Descarta se a data de encerramento já passou ou se o prazo restante é negativo
+    if end_obj and end_obj < today:
+        return False
+    if days_left is not None and days_left < 0:
+        return False
+
+    if strict_current_month:
+        in_month = (
+            (start_obj and start_obj.year == today.year and start_obj.month == today.month)
+            or (end_obj and end_obj.year == today.year and end_obj.month == today.month)
+        )
+        return bool(in_month)
+
+    # Modo seguro: mantém abertos mesmo quando o HTML não exibe data explícita
+    return True
+
+
+def fetch_dates(page, url: str) -> tuple[str | None, str | None, int | None, str]:
+    """Acessa a página individual do bootcamp para extrair datas e texto do corpo."""
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=30000)
         page.wait_for_timeout(1000)  # Pequena pausa para renderização de conteúdo dinâmico
         text = page.inner_text("body")
     except Exception:
-        return None, None, None
+        return None, None, None, ""
 
     found = DATE_RE.findall(text)
     parsed = []
     for d_str in found:
         d_obj = parse_date_br(d_str)
-        # Ignora datas de anos anteriores para evitar ruído
+        # Ignora datas de anos anteriores para evitar ruído (ex.: 2024)
         if d_obj and d_obj.year >= date.today().year:
             parsed.append((d_str, d_obj))
 
     if not parsed:
-        return None, None, None
+        return None, None, None, text
 
     # Remove datas repetidas mantendo apenas uma ocorrência de cada
     unique = []
@@ -162,33 +209,40 @@ def fetch_dates(page, url: str) -> tuple[str | None, str | None, int | None]:
         start_str, _ = unique[0]
         end_str, end_obj = unique[1]
         days_left = (end_obj - today).days
-        return start_str, end_str, days_left
+        return start_str, end_str, days_left, text
 
     # Se encontrou apenas uma data, trata como data de encerramento
     end_str, end_obj = unique[0]
     days_left = (end_obj - today).days
-    return None, end_str, days_left
+    return None, end_str, days_left, text
 
 
 def scrape_dio(page) -> list[dict]:
-    """Coleta a lista de bootcamps disponíveis na DIO."""
+    """Coleta a lista de bootcamps disponíveis na DIO descartando cards marcados como encerrados."""
     items = []
     url = "https://www.dio.me/bootcamp"
     page.goto(url, wait_until="domcontentloaded", timeout=60000)
     page.wait_for_timeout(4000)
 
-    # Extrai todos os links que apontam para páginas de bootcamp
+    # Lê o link e o texto do card/ancestral mais próximo para ignorar encerrados na listagem
     links = page.eval_on_selector_all(
         'a[href*="/bootcamp/"]',
-        """els => els.map(e => ({
-            href: e.href,
-            text: (e.innerText || '').trim().replace(/\\s+/g, ' ')
-        }))""",
+        """els => els.map(e => {
+            const card = e.closest('article, [class*="card"], li, div') || e;
+            const cardText = (card.innerText || '').trim().replace(/\\s+/g, ' ');
+            return {
+                href: e.href,
+                text: (e.innerText || '').trim().replace(/\\s+/g, ' '),
+                cardText
+            };
+        })""",
     )
     seen_urls = set()
     for link in links:
         href = link["href"].split("?")[0].rstrip("/")  # Remove parâmetros de rastreio (?utm=...)
         if href in seen_urls or href == "https://www.dio.me/bootcamp":
+            continue
+        if CLOSED_RE.search(link.get("cardText", "")):
             continue
         seen_urls.add(href)
 
@@ -286,7 +340,7 @@ def format_message(items: list[dict]) -> str:
 
 
 def main() -> None:
-    """Fluxo principal: coleta, compara com o estado anterior, busca datas, notifica e salva."""
+    """Fluxo principal: coleta, compara, filtra encerrados/mês, notifica e salva."""
     seen = load_seen()
     collected: list[dict] = []
     has_errors = False  # Trava de segurança para não limpar seen.json em caso de falha
@@ -319,16 +373,20 @@ def main() -> None:
                 has_errors = True
                 send_telegram(f"⚠️ Erro ao checar <b>{label}</b>:\n<code>{exc}</code>")
 
-        # Separa o que está no ar agora e o que é novidade em relação ao seen.json
-        active_urls = {item["url"] for item in collected if item.get("url")}
-        new_items = [item for item in collected if item["url"] not in seen]
+        candidate_items = [item for item in collected if item.get("url") and item["url"] not in seen]
+        filtered_items: list[dict] = []
+        accepted_urls: set[str] = set()
 
-        # Só abre as páginas individuais das oportunidades novas (evita lentidão)
-        for item in new_items:
+        # Só abre as páginas individuais das oportunidades novas, até o teto configurado
+        for item in candidate_items[:MAX_DETAIL_CHECKS]:
             company, is_priority = detect_company(
                 item["title"], item["url"], item["source"]
             )
-            start_date, end_date, days_left = fetch_dates(page, item["url"])
+            start_date, end_date, days_left, body_text = fetch_dates(page, item["url"])
+
+            if not is_current_month_or_open(start_date, end_date, days_left, body_text):
+                continue
+
             item.update(
                 {
                     "company": company,
@@ -338,20 +396,25 @@ def main() -> None:
                     "days_left": days_left,
                 }
             )
+            filtered_items.append(item)
+            accepted_urls.add(item["url"])
 
         browser.close()
 
-    if new_items:
-        send_telegram(format_message(new_items))
+    if filtered_items:
+        send_telegram(format_message(filtered_items))
     else:
-        print("Nenhuma nova oportunidade encontrada.")
+        print("Nenhuma nova oportunidade dentro do filtro encontrada.")
 
-    # Se tudo rodou sem erros, mantém apenas os ativos (remove encerrados)
-    # Se houve erro em alguma fonte, preserva os antigos somados aos novos coletados
+    # Mantém URLs já vistas que continuam ativas + aprovadas nesta rodada
+    # (não inclui descartadas pelo filtro para permitir reavaliação se mudarem)
+    active_urls = {item["url"] for item in collected if item.get("url")}
+    kept_seen = (seen & active_urls) | accepted_urls
+
     if not has_errors and active_urls:
-        save_seen(active_urls)
+        save_seen(kept_seen)
     else:
-        save_seen(seen.union(active_urls))
+        save_seen(seen.union(accepted_urls))
 
 
 if __name__ == "__main__":
