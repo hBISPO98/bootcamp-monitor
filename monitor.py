@@ -14,6 +14,9 @@ TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 # Arquivo que guarda as URLs dos bootcamps ativos na última execução
 SEEN_FILE = Path("seen.json")
 
+# Arquivo que guarda o texto da última notificação enviada (permite reenvio sob demanda)
+LAST_MSG_FILE = Path("last_message.txt")
+
 # True = exige data de início ou fim no mês/ano atual (pode esconder bootcamps abertos sem data no HTML)
 # False = aceita qualquer bootcamp aberto sem data de encerramento vencida
 STRICT_CURRENT_MONTH = True
@@ -341,6 +344,17 @@ def format_message(items: list[dict]) -> str:
 
 def main() -> None:
     """Fluxo principal: coleta, compara, filtra encerrados/mês, notifica e salva."""
+    # Reenvio sob demanda da última mensagem salva (evita depender de detecção de chat apagado)
+    if os.environ.get("RESEND_LAST", "").lower() == "true":
+        if LAST_MSG_FILE.exists():
+            last_msg = LAST_MSG_FILE.read_text(encoding="utf-8").strip()
+            if last_msg:
+                send_telegram(last_msg)
+                print("Última mensagem reenviada com sucesso.")
+                return
+        print("Nenhuma mensagem anterior salva para reenviar.")
+        return
+
     seen = load_seen()
     collected: list[dict] = []
     has_errors = False  # Trava de segurança para não limpar seen.json em caso de falha
@@ -401,8 +415,17 @@ def main() -> None:
 
         browser.close()
 
+    # Diagnóstico no log do GitHub Actions para entender quando o envio é pulado
+    print(
+        f"coletados={len(collected)} | candidatos={len(candidate_items)} | "
+        f"filtrados={len(filtered_items)}"
+    )
+
     if filtered_items:
-        send_telegram(format_message(filtered_items))
+        msg = format_message(filtered_items)
+        send_telegram(msg)
+        # Persiste o último texto enviado para recuperação manual caso o chat seja apagado
+        LAST_MSG_FILE.write_text(msg, encoding="utf-8")
     else:
         print("Nenhuma nova oportunidade dentro do filtro encontrada.")
 
