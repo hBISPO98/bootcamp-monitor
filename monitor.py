@@ -387,7 +387,11 @@ def main() -> None:
                 has_errors = True
                 send_telegram(f"⚠️ Erro ao checar <b>{label}</b>:\n<code>{exc}</code>")
 
-        candidate_items = [item for item in collected if item.get("url") and item["url"] not in seen]
+        ignore_seen = os.environ.get("IGNORE_SEEN", "").lower() == "true"
+candidate_items = [
+    item for item in collected
+    if item.get("url") and (ignore_seen or item["url"] not in seen)
+]
         filtered_items: list[dict] = []
         accepted_urls: set[str] = set()
 
