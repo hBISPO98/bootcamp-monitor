@@ -17,7 +17,7 @@ monitor-bootcamps/
 ├── .github/
 │   └── workflows/
 │       └── monitor.yml       # Agendamento diário (09:00 BRT / 12:00 UTC) e disparo manual
-├── monitor.py                # Scraping, filtragem, envio ao Telegram e gestão de status
+├── monitor.py                # Scraping (coleta automática de dados web), filtragem, envio ao Telegram e gestão de status
 ├── seen.json                 # Lista persistida de URLs já vistas/ativas
 ├── last_message.txt          # Cópia da última notificação enviada ao Telegram
 └── requirements.txt          # Dependências Python do projeto
