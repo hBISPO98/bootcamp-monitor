@@ -1,38 +1,49 @@
+# Nome do workflow exibido na aba "Actions" do GitHub
 name: Monitor Bootcamps
 
+# Eventos que disparam a execução do robô
 on:
   schedule:
-    # 12:00 UTC = 09:00 BRT | 21:00 UTC = 18:00 BRT
-    - cron: "0 12,21 * * *"
+    # Execução automática via cron (horários em UTC):
+    # 12:00 UTC = 09:00 BRT (horário de Brasília, UTC-3)
+    - cron: "0 12 * * *"
+  # Habilita o botão "Run workflow" para disparar manualmente na aba Actions
   workflow_dispatch:
 
+# Permite que o workflow faça commit e push de volta no repositório
 permissions:
   contents: write
 
 jobs:
   check:
+    # Roda em uma máquina virtual Linux (Ubuntu) gerenciada pelo GitHub
     runs-on: ubuntu-latest
     steps:
+      # Baixa o código do repositório para dentro do runner
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Configura o ambiente Python na versão 3.11
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
+      # Instala pacotes Python e o navegador Chromium usado pelo Playwright
       - name: Install dependencies
         run: |
           pip install -r requirements.txt
           playwright install chromium
           playwright install-deps chromium
 
+      # Executa o scraper injentando credenciais via Secrets (nunca hardcoded)
       - name: Run monitor
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python monitor.py
 
+      # Persiste alterações do snapshot apenas se o seen.json mudou
       - name: Save updated seen.json
         run: |
           git config user.name "github-actions[bot]"
