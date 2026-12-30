@@ -1,5 +1,5 @@
 # Nome do workflow exibido na aba "Actions" do GitHub
-name: Monitor Bootcamps
+name: Monitor de Bootcamps
 
 # Eventos que disparam a execução do robô
 on:
@@ -9,6 +9,15 @@ on:
     - cron: "0 12 * * *"
   # Habilita o botão "Run workflow" para disparar manualmente na aba Actions
   workflow_dispatch:
+    inputs:
+      resend_last:
+        description: "Reenviar a última mensagem salva (last_message.txt) sem rodar o scraper"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
 
 # Permite que o workflow faça commit e push de volta no repositório
 permissions:
@@ -36,20 +45,22 @@ jobs:
           playwright install chromium
           playwright install-deps chromium
 
-      # Executa o scraper injentando credenciais via Secrets (nunca hardcoded)
+      # Executa o scraper injetando credenciais via Secrets (nunca hardcoded)
       - name: Run monitor
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RESEND_LAST: ${{ inputs.resend_last || 'false' }}
         run: python monitor.py
 
-      # Persiste alterações do snapshot apenas se o seen.json mudou
+      # Persiste alterações do snapshot apenas se o seen.json ou last_message.txt mudou
       - name: Save updated seen.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet seen.json; then
-            git add seen.json
+          git pull --rebase --autostash
+          if ! git diff --quiet -- seen.json last_message.txt 2>/dev/null || [ -n "$(git status --porcelain -- seen.json last_message.txt)" ]; then
+            git add seen.json last_message.txt
             git commit -m "chore: update seen bootcamps"
             git push
           fi
